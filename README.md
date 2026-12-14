@@ -13,24 +13,29 @@
 | File | What it is |
 |------|------------|
 | `skills/productivity/read-doc/SKILL.md` | The rules. `version: 1.0.0` in frontmatter. |
+| `scripts/read-doc-refresh.py` | The refresh script. No model. |
 | `docs/assets/read-doc-hero.png` | 1536 x 1024 image above. |
 
 ```text
 skills/productivity/read-doc/
   SKILL.md
+scripts/
+  read-doc-refresh.py
 docs/assets/
   read-doc-hero.png
 ```
 
-This repo is the skill. It does not contain profile guides, and it does not contain the refresh script.
+This repo is the skill plus the refresh script. It does not contain profile guides.
 
 ## Install
 
 ```bash
 git clone https://github.com/Unix-Dev-Ops/read-doc.git
-mkdir -p ~/.hermes/skills/productivity
+mkdir -p ~/.hermes/skills/productivity ~/.hermes/scripts/crons
 cp -a read-doc/skills/productivity/read-doc \
   ~/.hermes/skills/productivity/
+cp -a read-doc/scripts/read-doc-refresh.py \
+  ~/.hermes/scripts/crons/
 ```
 
 That lands at `~/.hermes/skills/productivity/read-doc/`. Load it by name (`read-doc`). Do not also copy it into a Hermes profile. A second copy stops tracking this tree the day either one is edited.
@@ -57,7 +62,7 @@ In a Hermes session:
 | `/read-doc cron disable all` | Remove the fleet job. |
 | `/read-doc cron status` | Table of every profile: schedule, last run, result, next run. |
 
-Refresh runs a script. It does not ask a model to rewrite the guide. The script is not in this repo. On the author machine it lives at `~/.hermes/scripts/crons/read-doc-refresh.py`.
+Refresh runs `~/.hermes/scripts/crons/read-doc-refresh.py`. It does not ask a model to rewrite the guide. Cron can only run a script that lives under `~/.hermes/scripts/`.
 
 ## Contributing
 

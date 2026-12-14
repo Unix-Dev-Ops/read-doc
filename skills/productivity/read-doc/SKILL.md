@@ -19,7 +19,7 @@ Open the guide for the **active** Hermes profile only.
 
 `$HERMES_HOME/docs/PROFILE.md`
 
-HERMES_HOME is this session's profile home. Do not hardcode `~/.hermes` or another profile under `profiles/`.
+HERMES_HOME is this session's profile home. Open only that home. Do not open another profile.
 
 ## Steps
 
@@ -39,6 +39,8 @@ HERMES_HOME is this session's profile home. Do not hardcode `~/.hermes` or anoth
 
 Script: `~/.hermes/scripts/crons/read-doc-refresh.py`
 
+That file ships in this repo at `scripts/read-doc-refresh.py`. If it is not installed, say so and stop. Do not rebuild the guide by hand.
+
 - This profile only: `python3 ~/.hermes/scripts/crons/read-doc-refresh.py --profile <name> --verbose`
 - Main plus every profile: `python3 ~/.hermes/scripts/crons/read-doc-refresh.py --all --verbose`
 
@@ -49,6 +51,8 @@ Paste the script stdout. If the exit code is not 0, paste stderr and stop. Do no
 The script rewrites the Plugins table, the Skills table, and the existing Cron and Brain lines. It does not touch "What this is". It does not write a `~/.bash_aliases` line. It does not create a missing PROFILE.md.
 
 **Important**: The Plugins section must come BEFORE the Skills section in the output.
+
+The sections below are the script's write contract. Do not do that work yourself.
 
 ### Plugins
 
@@ -97,10 +101,10 @@ Add a section header `**NOTE:**` followed by the Cron status line, the Brain lin
 - If cron is disabled: `- Cron: Inactive`
 
 **How to determine cron status:**
-1. Check if a cron job named `read-doc-refresh` exists for this profile: `hermes cron list | grep "read-doc-refresh"`
+1. Check if a cron job named `read-doc-refresh` exists for this profile: `hermes cron list | grep -E 'Name:[[:space:]]+read-doc-refresh$'`
 2. If found and enabled: extract the schedule time and the last run result from the job. Do not show a model. Result is `OK` or `Failed`.
 3. If found but paused/disabled: show as Inactive
-4. If not found, check if the fleet-wide job `read-doc-refresh-all` exists in the default profile: `hermes -p default cron list | grep "read-doc-refresh-all"`
+4. If not found, check if the fleet-wide job `read-doc-refresh-all` exists in the default profile: `hermes -p default cron list | grep -E 'Name:[[:space:]]+read-doc-refresh-all$'`
 5. If the fleet-wide job exists and is enabled: show this profile as Active (the fleet-wide job refreshes all profiles)
 6. If not found: show as Inactive
 
@@ -147,7 +151,7 @@ To enable cron for specific profiles: `/read-doc cron enable <profile-name>`
 ### Cron enable/disable implementation
 
 **`/read-doc cron enable`** (single profile):
-1. Check if a cron job named `read-doc-refresh` exists: `hermes cron list | grep "read-doc-refresh"`
+1. Check if a cron job named `read-doc-refresh` exists: `hermes cron list | grep -E 'Name:[[:space:]]+read-doc-refresh$'`
 2. If found (already active), show the status table and ask if they want to modify it:
    ```
    **Status:** This profile already has an active read-doc refresh cron job.
@@ -172,10 +176,10 @@ To enable cron for specific profiles: `/read-doc cron enable <profile-name>`
    - Show the cron status table (same output as `/read-doc cron status`)
 
 **`/read-doc cron disable`** (single profile):
-1. Check if a cron job named `read-doc-refresh` exists: `hermes cron list | grep "read-doc-refresh"`
+1. Check if a cron job named `read-doc-refresh` exists: `hermes cron list | grep -E 'Name:[[:space:]]+read-doc-refresh$'`
 2. If found, remove it: `hermes cron remove read-doc-refresh`
 3. Confirm to the user that cron is disabled for this profile
-4. If not found, check if the fleet-wide cron job `read-doc-refresh-all` exists in the default profile: `hermes -p default cron list | grep "read-doc-refresh-all"`
+4. If not found, check if the fleet-wide cron job `read-doc-refresh-all` exists in the default profile: `hermes -p default cron list | grep -E 'Name:[[:space:]]+read-doc-refresh-all$'`
 5. If the fleet-wide job exists, show the status message in the chat reply with proper markdown formatting, then ask if they want to disable it using the clarify tool:
    
    Chat reply:
@@ -194,23 +198,22 @@ To enable cron for specific profiles: `/read-doc cron enable <profile-name>`
    Yes
    No
    ```
-6. If they choose "Yes", remove the fleet-wide job: `hermes -p default cron remove read-doc-refresh-all`
-7. If they choose "No", remove the fleet-wide job anyway: `hermes -p default cron remove read-doc-refresh-all`
-8. Show the cron status table with all profiles inactive and this message at the bottom:
+6. If they choose "Yes", remove the fleet-wide job: `hermes -p default cron remove read-doc-refresh-all`, then show the cron status table with all profiles inactive and this message at the bottom:
    ```
    **Status:** <N> inactive
    To enable cron for this profile: `/read-doc cron enable`
    To enable crons for all profiles: `/read-doc cron enable all`
    To enable a cron for a specific profile: `/read-doc cron enable <profile-name>`
    ```
+7. If they choose "No", stop. Leave the fleet job in place and show the cron status table.
 
 **`/read-doc cron disable <profile-name>`** (specific profile):
-1. Check if a cron job named `read-doc-refresh` exists for the specified profile: `hermes -p <profile-name> cron list | grep "read-doc-refresh"`
+1. Check if a cron job named `read-doc-refresh` exists for the specified profile: `hermes -p <profile-name> cron list | grep -E 'Name:[[:space:]]+read-doc-refresh$'`
 2. If found, remove it: `hermes -p <profile-name> cron remove read-doc-refresh`
 3. Confirm to the user that cron is disabled for the specified profile
 
 **`/read-doc cron enable all`** (fleet-wide):
-1. Check if a cron job named `read-doc-refresh-all` exists in the default profile: `hermes -p default cron list | grep "read-doc-refresh-all"`
+1. Check if a cron job named `read-doc-refresh-all` exists in the default profile: `hermes -p default cron list | grep -E 'Name:[[:space:]]+read-doc-refresh-all$'`
 2. If found and enabled: show the cron status table (same output as `/read-doc cron status`) and stop
 3. If not found or disabled, continue:
    - Check if any individual profile crons exist: loop through every directory under `~/.hermes/profiles/` and check for `read-doc-refresh` jobs
@@ -230,7 +233,7 @@ To enable cron for specific profiles: `/read-doc cron enable <profile-name>`
    - Show the cron status table (same output as `/read-doc cron status`)
 
 **`/read-doc cron disable all`** (fleet-wide):
-1. Check if the fleet-wide job exists: `hermes -p default cron list | grep "read-doc-refresh-all"`
+1. Check if the fleet-wide job exists: `hermes -p default cron list | grep -E 'Name:[[:space:]]+read-doc-refresh-all$'`
 2. If found, remove it: `hermes -p default cron remove read-doc-refresh-all`
 3. Confirm to the user that fleet-wide cron is disabled
 
