@@ -27,6 +27,36 @@ docs/assets/
 
 This repo is the skill plus the refresh script. It does not contain profile guides.
 
+A made-up `/read-doc` looks like this. These are real tables, not a code box, so they render the way the guide does.
+
+**PROFILE: lighthouse**
+**DESCRIPTION: A small Hermes profile that writes a nightly report.**
+
+## Plugins
+
+| Plugin | Role | Type |
+|---|---|---|
+| jot | Notes | Active |
+| git-autosave | Git snapshots | **Passive** |
+
+**What each plugin does**
+
+1. jot - Saves a short note.
+   - example: "Jot: report wrote 12 lines."
+2. git-autosave - Snapshots the tree before an edit.
+   - example: **Passive**. You do not type a slash.
+
+## Skills
+
+| Skill | When | Command | Load |
+|---|---|---|---|
+| read-doc | This guide | /read-doc | skill_view(name='read-doc') |
+| lighthouse | Write the nightly report | /lighthouse | skill_view(name='lighthouse') |
+
+**NOTE:**
+- Cron: Active at 5 17 * * *
+- Brain: local-model via provider local -> http://127.0.0.1:8000/v1.
+
 ## Install
 
 ```bash
