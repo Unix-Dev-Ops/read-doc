@@ -39,7 +39,7 @@ A made-up `/read-doc` looks like this. These are real tables, not a code box, so
 | jot | Notes | Active |
 | git-autosave | Git snapshots | **Passive** |
 
-**What each plugin does**
+**What each plugin does** (numbers match the table):
 
 1. jot - Saves a short note.
    - example: "Jot: report wrote 12 lines."
@@ -52,6 +52,13 @@ A made-up `/read-doc` looks like this. These are real tables, not a code box, so
 |---|---|---|---|
 | read-doc | This guide | /read-doc | skill_view(name='read-doc') |
 | lighthouse | Write the nightly report | /lighthouse | skill_view(name='lighthouse') |
+
+**What each skill does** (numbers match the table):
+
+1. read-doc - Opens this guide. Does not rewrite it unless you say refresh.
+   - example: /read-doc
+2. lighthouse - Writes the nightly report.
+   - example: /lighthouse
 
 **NOTE:**
 - Cron: Active at 5 17 * * *
