@@ -566,19 +566,92 @@ def show_diff(path: Path, old: str, new: str) -> None:
         print()
 
 
+def build_guide(profile_home: Path, config: dict[str, object], include_main: bool) -> str:
+    """Build a complete PROFILE.md from scratch."""
+    # Gather facts
+    enabled = as_list(config.get("plugins.enabled"))
+    disabled = as_list(config.get("plugins.disabled"))
+    external_dirs = as_list(config.get("skills.external_dirs"))
+    
+    # Build plugin table (4 columns)
+    plugins = plugin_rows(profile_home, enabled, disabled, [], 4)
+    plugin_table = "| Plugin | Role | Type | Status |\n|--------|------|------|--------|\n"
+    for row in plugins:
+        plugin_table += render_row(row) + "\n"
+    
+    # Build skill table (4 columns)
+    skills = discover_skills(profile_home, external_dirs, include_main)
+    skill_table = "| Skill | When | Command | Load |\n|-------|------|---------|------|\n"
+    for name, description in skills:
+        when = first_sentence(description) or name
+        command = slash_cell(name, description, False)
+        skill_table += f"| {name} | {when} | {command} | skill_view(name='{name}') |\n"
+    
+    # Get cron and brain lines
+    cron = cron_line(profile_home)
+    brain = brain_line(config) or "- Brain: (not configured)"
+    
+    # Build full document
+    guide = f"""# PROFILE.md
+
+**What this is:** Hermes profile guide
+
+---
+
+## Plugins
+
+{plugin_table}
+---
+
+## Skills
+
+{skill_table}
+---
+
+**NOTE:**
+{cron}
+{brain}
+- No sudo, package installs, or tree moves without a yes in that turn.
+
+**COMMANDS:**
+- Type `/read-doc` anytime to reopen this file.
+- Type `/read-doc refresh` to rebuild the Skills and Plugins sections for this profile only.
+- Type `/read-doc refresh all` to rebuild main plus every profile under ~/.hermes/profiles/.
+- Type `/read-doc cron enable` to enable a nightly refresh for this profile.
+- Type `/read-doc cron disable` to disable the nightly refresh for this profile.
+- Type `/read-doc cron enable all` to enable nightly refresh for all profiles.
+- Type `/read-doc cron disable all` to disable nightly refresh for all profiles.
+- Type `/read-doc cron status` to show the cron status of all profiles.
+"""
+    return guide
+
+
 def refresh_one(name: str, dry_run: bool, verbose: bool) -> int:
     """Refresh one guide. Return 0, or 2 when the requested target is unusable."""
     config_path, guide_path, include_main = target_paths(name)
     if not config_path.is_file():
         print(f"missing config {config_path}", file=sys.stderr)
         return 2
+    
+    config = load_config(config_path)
+    
     if not guide_path.is_file():
+        # Create the file from scratch
         if verbose:
-            print(f"skip {name} no PROFILE.md", file=sys.stderr)
+            print(f"creating {guide_path}", file=sys.stderr)
+        guide_content = build_guide(config_path.parent, config, include_main)
+        if dry_run:
+            print(f"would create {guide_path}")
+            return 0
+        guide_path.parent.mkdir(parents=True, exist_ok=True)
+        guide_path.write_text(guide_content, encoding="utf-8")
+        if verbose:
+            print(f"created {guide_path}")
         return 0
+    
     original = guide_path.read_text(encoding="utf-8")
     try:
-        updated, notes = refresh_text(original, config_path.parent, load_config(config_path), include_main)
+        updated, notes = refresh_text(original, config_path.parent, config, include_main)
     except FileShapeError as exc:
         print(f"bad table {guide_path} {exc}", file=sys.stderr)
         return 2

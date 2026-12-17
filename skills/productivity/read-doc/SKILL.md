@@ -24,14 +24,19 @@ HERMES_HOME is this session's profile home. Do not hardcode `~/.hermes` or anoth
 ## Steps
 
 1. Resolve HERMES_HOME from the environment.
-2. `read_file` that `docs/PROFILE.md` path.
-3. Present the guide. Do not summarize away the command tables unless the user asks for a short version.
+2. Check if `docs/PROFILE.md` exists.
+3. If the file is missing:
+   - Show: "Guide file not found at $HERMES_HOME/docs/PROFILE.md. Creating it now..."
+   - Run the refresh script to create it: `python3 ~/.hermes/scripts/crons/read-doc-refresh.py --profile <name> --verbose`
+   - Read and present the newly created file.
+4. If the file exists:
+   - `read_file` that `docs/PROFILE.md` path.
+   - Present the guide. Do not summarize away the command tables unless the user asks for a short version.
 
 ## Never
 
 - Do not read `~/.hermes/profiles/<other>/docs/PROFILE.md`.
 - Do not search other profiles for a guide.
-- If the file is missing, say so and stop. Do not invent a guide.
 
 ## Refresh
 
@@ -46,7 +51,7 @@ Script: `~/.hermes/scripts/crons/read-doc-refresh.py`
 
 Paste the script stdout. If the exit code is not 0, paste stderr and stop. Do not retry by hand.
 
-The script rewrites the Plugins table, the Skills table, and the existing Cron and Brain lines. It does not touch "What this is". It does not write a `~/.bash_aliases` line. It does not create a missing PROFILE.md.
+The script rewrites the Plugins table, the Skills table, and the existing Cron and Brain lines. It does not touch "What this is". It does not write a `~/.bash_aliases` line. It creates a missing PROFILE.md from scratch if one does not exist.
 
 **Important**: The Plugins section must come BEFORE the Skills section in the output.
 
