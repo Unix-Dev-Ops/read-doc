@@ -598,6 +598,11 @@ def build_guide(profile_home: Path, config: dict[str, object], include_main: boo
         command = slash_cell(name, description, False)
         skill_table += f"| {name} | {when} | {command} | skill_view(name='{name}') |\n"
     
+    # Build skill explanations
+    skill_explanations = []
+    for idx, (name, description) in enumerate(skills, 1):
+        skill_explanations.append(f"{idx}. **{name}**: {description}")
+    
     # Get cron and brain lines
     cron = cron_line(profile_home)
     brain = brain_line(config) or "- Brain: (not configured)"
@@ -625,6 +630,10 @@ def build_guide(profile_home: Path, config: dict[str, object], include_main: boo
 ## Skills
 
 {skill_table}
+**What each skill does:**
+
+{chr(10).join(skill_explanations) if skill_explanations else "(none)"}
+
 ---
 
 **NOTE:**
