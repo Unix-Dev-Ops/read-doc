@@ -61,27 +61,74 @@ Script: `~/.hermes/scripts/crons/read-doc-refresh.py`
 
 Paste the script stdout. If the exit code is not 0, paste stderr and stop. Do not retry by hand.
 
-The script rewrites the Plugins table, the Skills table, and the existing Cron and Brain lines. It does not touch "What this is". It does not write a `~/.bash_aliases` line. It creates a missing PROFILE.md from scratch if one does not exist.
+The script rewrites the Plugins table, the Skills table, and the existing Cron and Brain lines. It does not touch "What this is". It does not write a `~/.bash_aliases` line. It creates a missing PROFILE.md from scratch if one does not exist. The script verifies that each file was actually created on disk before counting it as successful, preventing silent failures from being reported as successful creations.
 
-**Output format (verbose mode):**
+**Output format (verbose mode, single profile):**
 
-The script outputs one of three messages for each profile:
+The script outputs one of three messages for single profile refresh:
 
-- **Creating** `~/.hermes/profiles/<profile>/docs/PROFILE.md` - File did not exist, now created
-- **Updating** `~/.hermes/profiles/<profile>/docs/PROFILE.md` - File existed and was updated
-- **Checked** `~/.hermes/profiles/<profile>/docs/PROFILE.md` - File existed and was already current
+```
+Guide status:
+- Verified `~/.hermes/profiles/<profile>/docs/PROFILE.md` is current
+
+Result: 1 guide already current.
+```
+
+Or if the file was updated:
+
+```
+Guide status:
+- Updated `~/.hermes/profiles/<profile>/docs/PROFILE.md`
+
+Result: 1 guide updated successfully.
+```
+
+Or if the file was created:
+
+```
+Guide status:
+- Created `~/.hermes/profiles/<profile>/docs/PROFILE.md`
+
+Result: 1 guide created successfully.
+```
 
 Paths are always shown relative to `~/.hermes`, never as full absolute paths.
 
-**Output format (verbose mode):**
+**Output format (verbose mode, --all):**
 
-The script outputs one of three messages for each profile:
+When running with `--all --verbose`, the script outputs a summary instead of per-file messages:
 
-- **Creating** `~/.hermes/profiles/<profile>/docs/PROFILE.md` - File did not exist, now created
-- **Updating** `~/.hermes/profiles/<profile>/docs/PROFILE.md` - File existed and was updated
-- **Current** `~/.hermes/profiles/<profile>/docs/PROFILE.md` - File existed and was already current
+```
+All N PROFILE.md guides created successfully.
 
-Paths are always shown relative to `~/.hermes`, never as full absolute paths.
+- `~/.hermes/docs/PROFILE.md`
+- `~/.hermes/profiles/<profile>/docs/PROFILE.md`
+...
+
+Result: N guides created successfully.
+```
+
+Or if no changes are needed:
+
+```
+All N PROFILE.md guides are current. No updates needed.
+
+- `~/.hermes/docs/PROFILE.md`
+- `~/.hermes/profiles/<profile>/docs/PROFILE.md`
+...
+```
+
+Or if files were updated:
+
+```
+All N PROFILE.md guides updated successfully.
+
+- `~/.hermes/docs/PROFILE.md`
+- `~/.hermes/profiles/<profile>/docs/PROFILE.md`
+...
+
+Result: N guides updated successfully.
+```
 
 **Output format (verbose mode):**
 
