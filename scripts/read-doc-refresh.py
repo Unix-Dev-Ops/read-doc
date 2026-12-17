@@ -579,6 +579,17 @@ def build_guide(profile_home: Path, config: dict[str, object], include_main: boo
     for row in plugins:
         plugin_table += render_row(row) + "\n"
     
+    # Build plugin explanations
+    enabled_explanations = []
+    disabled_explanations = []
+    for idx, (name, status) in enumerate([(n, "Enabled") for n in sorted(enabled, key=str.lower)] + [(n, "Disabled") for n in sorted(disabled, key=str.lower)], 1):
+        manifest = find_manifest(profile_home, name)
+        description = str(manifest.get("description") or name)
+        if status == "Enabled":
+            enabled_explanations.append(f"{idx}. **{name}**: {description}")
+        else:
+            disabled_explanations.append(f"{idx}. **{name}**: {description}")
+    
     # Build skill table (4 columns)
     skills = discover_skills(profile_home, external_dirs, include_main)
     skill_table = "| Skill | When | Command | Load |\n|-------|------|---------|------|\n"
@@ -601,6 +612,14 @@ def build_guide(profile_home: Path, config: dict[str, object], include_main: boo
 ## Plugins
 
 {plugin_table}
+**What each ENABLED plugin does:**
+
+{chr(10).join(enabled_explanations) if enabled_explanations else "(none)"}
+
+**What each DISABLED plugin does:**
+
+{chr(10).join(disabled_explanations) if disabled_explanations else "(none)"}
+
 ---
 
 ## Skills
@@ -635,28 +654,35 @@ def refresh_one(name: str, dry_run: bool, verbose: bool) -> int:
     
     config = load_config(config_path)
     
+    # Convert to relative path for display
+    try:
+        relative_path = guide_path.relative_to(HERMES_ROOT)
+        display_path = f"~/.hermes/{relative_path}"
+    except ValueError:
+        display_path = str(guide_path)
+    
     if not guide_path.is_file():
         # Create the file from scratch
         if verbose:
-            print(f"creating {guide_path}", file=sys.stderr)
+            print(f"Creating {display_path}", file=sys.stderr)
         guide_content = build_guide(config_path.parent, config, include_main)
         if dry_run:
-            print(f"would create {guide_path}")
+            print(f"Would create {display_path}")
             return 0
         guide_path.parent.mkdir(parents=True, exist_ok=True)
         guide_path.write_text(guide_content, encoding="utf-8")
         if verbose:
-            print(f"created {guide_path}")
+            print(f"Created {display_path}")
         return 0
     
     original = guide_path.read_text(encoding="utf-8")
     try:
         updated, notes = refresh_text(original, config_path.parent, config, include_main)
     except FileShapeError as exc:
-        print(f"bad table {guide_path} {exc}", file=sys.stderr)
+        print(f"bad table {display_path} {exc}", file=sys.stderr)
         return 2
     for note in notes:
-        print(f"{note} {guide_path}", file=sys.stderr)
+        print(f"{note} {display_path}", file=sys.stderr)
     if dry_run:
         show_diff(guide_path, original, updated)
         return 0
@@ -664,8 +690,11 @@ def refresh_one(name: str, dry_run: bool, verbose: bool) -> int:
         temporary = guide_path.with_suffix(".md.tmp")
         temporary.write_text(updated, encoding="utf-8")
         os.replace(temporary, guide_path)
-    if verbose:
-        print(f"wrote {guide_path}")
+        if verbose:
+            print(f"Updating {display_path}")
+    else:
+        if verbose:
+            print(f"Current {display_path}")
     return 0
 
 

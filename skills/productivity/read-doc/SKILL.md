@@ -53,6 +53,16 @@ Paste the script stdout. If the exit code is not 0, paste stderr and stop. Do no
 
 The script rewrites the Plugins table, the Skills table, and the existing Cron and Brain lines. It does not touch "What this is". It does not write a `~/.bash_aliases` line. It creates a missing PROFILE.md from scratch if one does not exist.
 
+### Verbose Output Format
+
+When running with `--verbose`, the script outputs one of three messages for each profile:
+
+- `Creating ~/.hermes/profiles/<profile>/docs/PROFILE.md` (file did not exist, now created)
+- `Updating ~/.hermes/profiles/<profile>/docs/PROFILE.md` (file existed and was updated)
+- `Current ~/.hermes/profiles/<profile>/docs/PROFILE.md` (file existed and was already current)
+
+All paths are shown relative to `~/.hermes`, never as full absolute paths.
+
 **Important**: The Plugins section must come BEFORE the Skills section in the output.
 
 ### Plugins
