@@ -26,12 +26,22 @@ HERMES_HOME is this session's profile home. Do not hardcode `~/.hermes` or anoth
 1. Resolve HERMES_HOME from the environment.
 2. Check if `docs/PROFILE.md` exists.
 3. If the file is missing:
-   - Show: "Guide file not found at $HERMES_HOME/docs/PROFILE.md. Creating it now..."
+   - Resolve HERMES_HOME to the `~/.hermes` relative path (e.g., `~/.hermes/profiles/<profile>`)
+   - Show: "Guide file not found at ~/.hermes/profiles/<profile>/docs/PROFILE.md. Creating it now..." (replace `<profile>` with the actual profile name)
    - Run the refresh script to create it: `python3 ~/.hermes/scripts/crons/read-doc-refresh.py --profile <name> --verbose`
    - Read and present the newly created file.
 4. If the file exists:
    - `read_file` that `docs/PROFILE.md` path.
    - Present the guide. Do not summarize away the command tables unless the user asks for a short version.
+
+## Commands
+
+`/read-doc commands` shows only the COMMANDS section from the current profile's PROFILE.md.
+
+1. Resolve HERMES_HOME from the environment.
+2. Read `docs/PROFILE.md`.
+3. Extract the section starting with `**COMMANDS:**` and display only that section.
+4. Do not show any other sections (Plugins, Skills, NOTE, etc.).
 
 ## Never
 
@@ -53,15 +63,49 @@ Paste the script stdout. If the exit code is not 0, paste stderr and stop. Do no
 
 The script rewrites the Plugins table, the Skills table, and the existing Cron and Brain lines. It does not touch "What this is". It does not write a `~/.bash_aliases` line. It creates a missing PROFILE.md from scratch if one does not exist.
 
-### Verbose Output Format
+**Output format (verbose mode):**
 
-When running with `--verbose`, the script outputs one of three messages for each profile:
+The script outputs one of three messages for each profile:
 
-- `Creating ~/.hermes/profiles/<profile>/docs/PROFILE.md` (file did not exist, now created)
-- `Updating ~/.hermes/profiles/<profile>/docs/PROFILE.md` (file existed and was updated)
-- `Current ~/.hermes/profiles/<profile>/docs/PROFILE.md` (file existed and was already current)
+- **Creating** `~/.hermes/profiles/<profile>/docs/PROFILE.md` - File did not exist, now created
+- **Updating** `~/.hermes/profiles/<profile>/docs/PROFILE.md` - File existed and was updated
+- **Checked** `~/.hermes/profiles/<profile>/docs/PROFILE.md` - File existed and was already current
 
-All paths are shown relative to `~/.hermes`, never as full absolute paths.
+Paths are always shown relative to `~/.hermes`, never as full absolute paths.
+
+**Output format (verbose mode):**
+
+The script outputs one of three messages for each profile:
+
+- **Creating** `~/.hermes/profiles/<profile>/docs/PROFILE.md` - File did not exist, now created
+- **Updating** `~/.hermes/profiles/<profile>/docs/PROFILE.md` - File existed and was updated
+- **Current** `~/.hermes/profiles/<profile>/docs/PROFILE.md` - File existed and was already current
+
+Paths are always shown relative to `~/.hermes`, never as full absolute paths.
+
+**Output format (verbose mode):**
+
+# Profile Documentation Refresh
+
+Refreshing PROFILE.md guides across all profiles. The script rebuilds Skills, Plugins, and Brain sections from config.yaml and plugin metadata.
+
+**Files written:**
+- `~/.hermes/docs/PROFILE.md`
+- `~/.hermes/profiles/<profile>/docs/PROFILE.md`
+- ...
+
+**Result:** N guides updated successfully.
+
+If no changes are needed:
+
+# Profile Documentation Refresh
+
+All N PROFILE.md guides are current. No updates needed.
+
+**Checked:**
+- `~/.hermes/docs/PROFILE.md`
+- `~/.hermes/profiles/<profile>/docs/PROFILE.md`
+- ...
 
 **Important**: The Plugins section must come BEFORE the Skills section in the output.
 
@@ -235,8 +279,7 @@ To enable cron for specific profiles: `/read-doc cron enable <profile-name>`
 2. If found and enabled: show the cron status table (same output as `/read-doc cron status`) and stop
 3. If not found or disabled, continue:
    - Check if any individual profile crons exist: loop through every directory under `~/.hermes/profiles/` and check for `read-doc-refresh` jobs
-   - If any exist, ask for approval to remove them using the clarify tool
-   - Remove all individual profile crons: for each profile with a job, run `hermes -p <profile> cron remove read-doc-refresh`
+   - If any exist, remove all individual profile crons automatically: for each profile with a job, run `hermes -p <profile> cron remove read-doc-refresh`
    - Do not ask for a model. Do not read provider_models_cache.json.
    - Ask the user for the schedule frequency using the clarify tool:
      - Frequency: show "Daily" and "Weekly" options
