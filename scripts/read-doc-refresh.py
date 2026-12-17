@@ -209,6 +209,7 @@ def load_config(path: Path) -> dict[str, object]:
         "model.provider": str(model.get("provider") or ""),
         "model.base_url": str(model.get("base_url") or ""),
         "plugins.enabled": as_list(plugins.get("enabled")),
+        "plugins.disabled": as_list(plugins.get("disabled")),
         "skills.external_dirs": as_list(skills.get("external_dirs")),
     }
 
@@ -472,17 +473,22 @@ def skill_rows(lines: list[str], discovered: list[tuple[str, str]]) -> list[list
     return rows
 
 
-def plugin_rows(profile_home: Path, enabled: list[str], lines: list[str], width: int) -> list[list[str]]:
-    """Build plugin rows in config.yaml order. Keep a hand-written Role cell."""
+def plugin_rows(profile_home: Path, enabled: list[str], disabled: list[str], lines: list[str], width: int) -> list[list[str]]:
+    """Build plugin rows: enabled first (A-Z), then disabled (A-Z). Keep a hand-written Role cell."""
     current = {row[0]: row[1] for row in existing_rows(lines, "## Plugins") if len(row) >= 2}
+    enabled_sorted = sorted(enabled, key=str.lower)
+    disabled_sorted = sorted(disabled, key=str.lower)
+    all_plugins = [(name, "Enabled") for name in enabled_sorted] + [(name, "Disabled") for name in disabled_sorted]
     rows: list[list[str]] = []
-    for name in enabled:
+    for name, status in all_plugins:
         manifest = find_manifest(profile_home, name)
         role = current.get(name) or first_sentence(str(manifest.get("description") or "")) or name
         if width == 2:
             rows.append([name, role])
-        else:
+        elif width == 3:
             rows.append([name, role, plugin_type(manifest)])
+        else:
+            rows.append([name, role, plugin_type(manifest), status])
     return rows
 
 
@@ -492,12 +498,18 @@ def refresh_text(text: str, profile_home: Path, config: dict[str, object], inclu
     lines = text.splitlines()
     plugin_header, _data_at, _end = table_span(lines, "## Plugins")
     plugin_width = len(split_row(lines[plugin_header]))
-    if plugin_width not in {2, 3}:
+    if plugin_width not in {2, 3, 4}:
         raise FileShapeError(f"bad table ## Plugins width {plugin_width}")
     updated = replace_data_rows(
         text,
         "## Plugins",
-        plugin_rows(profile_home, as_list(config.get("plugins.enabled")), lines, plugin_width),
+        plugin_rows(
+            profile_home,
+            as_list(config.get("plugins.enabled")),
+            as_list(config.get("plugins.disabled")),
+            lines,
+            plugin_width,
+        ),
         plugin_width,
     )
     updated = replace_data_rows(
